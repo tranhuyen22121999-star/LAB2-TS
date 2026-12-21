@@ -10,3 +10,37 @@ Chuẩn hóa theo yêu cầu đề bài (Bài tập thực hành 2 - Kiểm đ�
 3. difference_both: kết hợp d và D, dùng cho SARIMA (gợi ý đề: d = 1, D = 1).
 Lưu ý: sai phân làm mất d + D*s quan sát đầu; hàm trả về chuỗi đã bỏ NaN, không sửa chuỗi gốc.
 """
+import pandas as pd
+
+
+def difference(y: pd.Series, d: int = 1) -> pd.Series:
+    if d < 0:
+        raise ValueError("d phải >= 0")
+
+    result = y.copy()
+
+    for _ in range(d):
+        result = result.diff().dropna()
+
+    return result
+
+
+def seasonal_difference(
+    y: pd.Series, s: int = 12, D: int = 1
+) -> pd.Series:
+    if s <= 0 or D < 0:
+        raise ValueError("s hoặc D không hợp lệ")
+
+    result = y.copy()
+
+    for _ in range(D):
+        result = result.diff(s).dropna()
+
+    return result
+
+
+def difference_both(
+    y: pd.Series, d: int = 1, D: int = 1, s: int = 12
+) -> pd.Series:
+    result = difference(y, d)
+    return seasonal_difference(result, s, D)
