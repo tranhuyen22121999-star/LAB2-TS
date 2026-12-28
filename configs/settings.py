@@ -1,18 +1,44 @@
-"""
-settings.py - Cấu hình chung cho toàn bộ Lab 2
-Chuẩn hóa theo yêu cầu đề bài (Bài tập thực hành 2 - Kiểm định ADF & Chuẩn bị mô hình ARIMA/SARIMA - mọi bài)
-====================================================================================
-Gom hằng số vào một nơi để notebook, src/ và main.py dùng chung, không "hard-code":
-1. Đường dẫn và nguồn dữ liệu:
-   - RETAIL_PATH (Dataset 1: Monthly Retail Sales, a10.csv) cho Bài 1 đến Bài 5.
-   - AIR_PATH (Dataset 2: AirPassengers, 144 quan sát) cho bài nâng cao SARIMA.
-   - RETAIL_URL, AIR_URL: link tải dữ liệu theo đề (loader tự tải nếu thiếu file).
-   - FIG_DIR, TABLE_DIR, DATA_PROCESSED: nơi lưu hình, bảng và dữ liệu đã xử lý.
-2. Tham số theo đề bài:
-   - ALPHA = 0.05: mức ý nghĩa cho ADF và Ljung-Box.
-   - N_LAGS = 40: số lag khi vẽ ACF/PACF (Bài 4).
-   - TRAIN_RATIO = 0.8: chia train 80% - test 20%, giữ thứ tự thời gian (Bài 5).
-   - ARIMA_CANDIDATES: các mô hình ví dụ của đề, ARIMA(1,1,1) và ARIMA(2,1,1).
-   - S = 12, SARIMA_ORDER, SEASONAL_ORDER: d=1 (loại trend), D=1 (loại mùa vụ) (bài nâng cao).
-3. Tham số kỹ thuật: SEED, MAX_D (số lần sai phân tối đa khi tìm d), WINDOW (rolling).
-"""
+"""Shared configuration for the Lab 2 project."""
+
+from pathlib import Path
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = PROJECT_ROOT / "data"
+RAW_DATA_DIR = DATA_DIR / "raw"
+PROCESSED_DATA_DIR = DATA_DIR / "processed"
+RESULTS_DIR = PROJECT_ROOT / "results"
+FIGURES_DIR = RESULTS_DIR / "figures"
+TABLES_DIR = RESULTS_DIR / "tables"
+
+RETAIL_FILENAME = "a10.csv"
+AIRPASSENGERS_FILENAME = "AirPassengers.csv"
+RETAIL_PATH = RAW_DATA_DIR / RETAIL_FILENAME
+AIRPASSENGERS_PATH = RAW_DATA_DIR / AIRPASSENGERS_FILENAME
+
+RETAIL_URL = (
+    "https://raw.githubusercontent.com/robjhyndman/fpp2-package/"
+    "master/data-raw/a10.csv"
+)
+AIR_URL = (
+    "https://raw.githubusercontent.com/jbrownlee/Datasets/"
+    "master/airline-passengers.csv"
+)
+DATASET_URLS = {
+    "retail": RETAIL_URL,
+    "airpassengers": AIR_URL,
+}
+
+ALPHA = 0.05
+N_LAGS = 40
+TRAIN_RATIO = 0.8
+TEST_SIZE = 1 - TRAIN_RATIO
+SEASONAL_PERIOD = 12
+S = SEASONAL_PERIOD
+RANDOM_STATE = 42
+SEED = RANDOM_STATE
+MAX_D = 2
+
+FIG_DIR = FIGURES_DIR
+TABLE_DIR = TABLES_DIR
+DATA_PROCESSED = PROCESSED_DATA_DIR
