@@ -13,3 +13,44 @@ Chuẩn hóa theo yêu cầu đề bài (Bài tập thực hành 2 - Kiểm đ�
 4. find_d: sai phân lặp lại và kiểm định lại đến khi chuỗi dừng -> d trong ARIMA(p,d,q).
 5. adf_table: gộp kết quả ADF của chuỗi gốc và chuỗi sau sai phân thành một bảng.
 """
+import pandas as pd
+from statsmodels.tsa.stattools import adfuller
+from src.preprocessing.differencing import difference
+
+
+def interpret_adf(p_value, alpha=0.05):
+    return "Dừng" if p_value < alpha else "Không dừng"
+
+
+def adf_test(y, alpha=0.05):
+    result = adfuller(y.dropna(), autolag="AIC")
+
+    return {
+        "adf_statistic": result[0],
+        "p_value": result[1],
+        "used_lag": result[2],
+        "n_obs": result[3],
+        "critical_values": result[4],
+        "is_stationary": result[1] < alpha,
+        "conclusion": interpret_adf(result[1], alpha)
+    }
+
+
+def find_d(y, alpha=0.05, max_d=2):
+    for d in range(max_d + 1):
+        result = adf_test(difference(y, d), alpha)
+
+        if result["is_stationary"]:
+            return d
+
+    raise ValueError("Chưa tìm được chuỗi dừng")
+
+
+def adf_table(series_dict, alpha=0.05):
+    rows = []
+
+    for name, y in series_dict.items():
+        result = adf_test(y, alpha)
+        rows.append({"series": name, **result})
+
+    return pd.DataFrame(rows)
