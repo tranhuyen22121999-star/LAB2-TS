@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from src.configs.settings import SEASONAL_PERIOD
+from configs.settings import SEASONAL_PERIOD
 
 
 def _validate_series(series: pd.Series) -> pd.Series:
