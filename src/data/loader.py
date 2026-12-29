@@ -4,7 +4,7 @@ from urllib.request import urlopen
 
 import pandas as pd
 
-from src.configs.settings import (
+from configs.settings import (
     AIRPASSENGERS_PATH,
     DATASET_URLS,
     RETAIL_PATH,
