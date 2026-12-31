@@ -58,12 +58,62 @@ Vì đề yêu cầu xác định d bằng ADF, báo cáo giữ d = 2 theo cấu
 - Chia train/test, vì sao không shuffle: ...
 - Bảng AIC/BIC, hội tụ: ...
 - Chẩn đoán residuals (mean, Ljung-Box), có phải white noise? Nếu còn tự tương quan thì điều chỉnh gì? ...
-- Dự báo có bám sát xu hướng không? Sai lệch lớn nhất ở đâu? ...
-- MAE, RMSE, MAPE; chỉ số nhạy với outlier nhất; ý nghĩa RMSE: ...
+
+### Đánh giá trên tập test
+
+Tập test gồm 41 tháng cuối (02/2005 - 06/2008). Hai mô hình có AIC thấp nhất trên train (d = 2, p và q từ 0 đến 2) được đánh giá:
+
+| Mô hình | MAE | RMSE | MAPE |
+|---|---:|---:|---:|
+| ARIMA(0, 2, 2) | 3.10 | 3.76 | 17.92% |
+| ARIMA(2, 2, 1) | 3.64 | 4.30 | 21.51% |
+
+ARIMA(0, 2, 2) tốt hơn ở cả ba chỉ số.
+
+- **Bám sát xu hướng:** dự báo đi theo hướng tăng chung nhưng gần như là đường thẳng, không tái hiện được các đỉnh và đáy hằng năm.
+- **Sai lệch lớn nhất:** tháng 02/2006, thực tế 12.54, ARIMA(0, 2, 2) dự báo 20.21 (cao hơn 7.68). Đây là đáy mùa vụ mà mô hình không mùa vụ không dự báo được.
+- **Chỉ số nhạy với outlier nhất:** RMSE, do sai số được bình phương. MAPE cũng nhạy khi giá trị thực gần 0.
+- **Ý nghĩa RMSE:** RMSE cùng đơn vị với dữ liệu, càng nhỏ càng tốt khi so trên cùng tập test. RMSE 3.76 cao hơn MAE 3.10 cho thấy sai số không đều, một số tháng sai nhiều hơn hẳn.
+- **Lưu ý:** MAPE gần 18% và thiếu mùa vụ cho thấy ARIMA thường chưa phù hợp với A10; hướng cải thiện là thử SARIMA với s = 12.
+
+![Dự báo ARIMA trên tập test](../results/figures/arima_forecast.png)
 
 ## 6. Bài nâng cao: SARIMA trên AirPassengers
-- ADF, sai phân thường + mùa vụ (d = 1, D = 1, s = 12), (p, q, P, Q): ...
-- So sánh SARIMA với ARIMA (MAE, RMSE, AIC/BIC): ...
+
+Dataset AirPassengers gồm 144 tháng (01/1949 - 12/1960). Chuỗi có xu hướng tăng, mùa vụ 12 tháng và biên độ lớn dần, nên mô hình được fit trên log rồi đổi dự báo về thang gốc.
+
+### ADF và sai phân
+
+| Chuỗi | ADF statistic | p-value | Kết luận |
+|---|---:|---:|---|
+| Chuỗi gốc | 0.8154 | 0.9919 | Không dừng |
+| log | -1.7170 | 0.4224 | Không dừng |
+| log, d = 1 | -2.7171 | 0.0711 | Không dừng |
+| log, d = 1, D = 1, s = 12 | -4.4433 | 0.0002 | Dừng |
+
+Chọn **d = 1, D = 1, s = 12**.
+
+### Chọn (p, q, P, Q)
+
+Chia train 115 tháng, test 29 tháng (08/1958 - 12/1960). ACF/PACF chỉ tính trên train: đỉnh âm ở lag 1 gợi ý q = 1 hoặc p = 1; đỉnh âm ở lag 12 của ACF gợi ý Q = 1. Trong 9 bậc ứng viên, **SARIMA(0,1,1)(0,1,1)₁₂** có AIC (-372.17) và BIC (-364.30) thấp nhất; SARIMA(1,1,0)(0,1,1)₁₂ gần tương đương (AIC -371.87).
+
+Phần dư có mean 0.0008; Ljung-Box p = 0.76 (lag 12) và 0.66 (lag 24), phù hợp với white noise.
+
+![ACF/PACF sau sai phân](../results/figures/air_acf_pacf.png)
+
+### So sánh với ARIMA trên cùng tập test
+
+| Mô hình (fit trên log) | MAE | RMSE | MAPE | AIC | BIC |
+|---|---:|---:|---:|---:|---:|
+| ARIMA(2, 1, 1) | 61.27 | 83.70 | 12.99% | -194.35 | -183.47 |
+| SARIMA(0,1,1)(0,1,1)₁₂ | 12.95 | 16.16 | 2.89% | -323.75 | -316.32 |
+
+SARIMA phù hợp hơn: RMSE giảm khoảng 81% vì sai phân mùa vụ và MA mùa vụ giúp lặp lại được hình dạng chu kỳ năm, còn ARIMA bỏ lỡ các đỉnh mùa hè. Sai lệch lớn nhất của SARIMA ở tháng 07/1960 (thực tế 622, dự báo 589.9).
+
+Không dùng AIC/BIC để kết luận giữa hai mô hình này vì D khác nhau, likelihood được tính trên dữ liệu sai phân khác nhau. Kết luận dựa trên sai số tập test. Hạn chế: chỉ một lần chia train/test, và ARIMA đối chứng chỉ được chọn trong ba bậc nhỏ.
+
+![Dự báo ARIMA và SARIMA](../results/figures/sarima_vs_arima.png)
+
 
 ## 7. Kết luận
 - Mô hình tốt nhất, hạn chế, hướng cải thiện: ...
