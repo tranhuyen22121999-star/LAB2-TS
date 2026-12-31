@@ -51,9 +51,24 @@ Vì đề yêu cầu xác định d bằng ADF, báo cáo giữ d = 2 theo cấu
 ![Chuỗi gốc và chuỗi sau sai phân bậc 1, bậc 2](../results/figures/differencing_comparison.png)
 
 ## 4. ACF/PACF và đề xuất (p, d, q) (Bài 4)
-- ACF cắt cụt ở lag: ...  PACF cắt cụt ở lag: ...
-- Mô hình đề xuất ARIMA(p, d, q): ...
 
+Bậc mô hình được chọn chỉ dựa trên **tập train** (80% đầu chuỗi, 163 quan sát) để tránh rò rỉ thông tin từ tập test. Theo ADF trên train, chuỗi sai phân bậc 1 chưa dừng (p = 0.428), chuỗi sai phân bậc 2 thì dừng (p < 0.05). Do đó chọn **d = 2**. ACF và PACF được tính trên chuỗi sai phân bậc 2 (161 quan sát), ngưỡng tin cậy 95% là ±0.154.
+
+| Lag | ACF | PACF |
+|---:|---:|---:|
+| 1 | -0.592 | -0.592 |
+| 2 | 0.067 | -0.435 |
+| 3 | 0.039 | -0.307 |
+| 12 | 0.821 | -0.124 |
+| 24 | 0.650 | -0.005 |
+
+![ACF và PACF của chuỗi train sau sai phân bậc 2](../results/figures/acf_pacf_stationary.png)
+
+- **ACF cắt cụt ở lag nào?** Sau lag 1 (chưa xét các đỉnh mùa vụ quanh lag 12, 24, 36).
+- **PACF cắt cụt ở lag nào?** Không cắt cụt rõ ở bậc nhỏ; các giá trị giảm dần về độ lớn ở những lag đầu.
+- **Mô hình đề xuất:** ACF cắt cụt và PACF giảm dần gợi ý thành phần MA(1), tức **ARIMA(0, 2, 1)**. Đây là điểm xuất phát, cần so sánh AIC/BIC và kiểm tra phần dư với các mô hình lân cận.
+
+**Hạn chế:** sau sai phân bậc 2, phương sai tăng từ 2.54 lên 6.73 và ACF lag 1 âm mạnh (-0.59), gợi ý khả năng sai phân quá mức. ACF tại lag 12 còn rất cao (0.82), cho thấy mùa vụ chưa được xử lý; nên xét SARIMA.
 ## 5. ARIMA: Fit, chẩn đoán, dự báo và đánh giá (Bài 5)
 
 ### 5.1. Chia Train/Test và thiết lập mô hình
