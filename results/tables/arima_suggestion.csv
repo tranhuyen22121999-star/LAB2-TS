@@ -1,0 +1,2 @@
+p,q,p_cutoff,q_cutoff,acf_pattern,pacf_pattern,model_type,candidates,note,d,bound
+0,1,6,1,cắt cụt,giảm dần,MA(1),"[(0, 1)]","ACF cắt cụt sau lag 1, PACF giảm dần.",2,0.1544668012069868
