@@ -97,8 +97,8 @@ def fit_arima(
     order: Sequence[int] = (1, 1, 1),
     *,
     trend: Optional[str] = None,
-    enforce_stationarity: bool = False,
-    enforce_invertibility: bool = False,
+    enforce_stationarity: bool = True,
+    enforce_invertibility: bool = True,
     **fit_kwargs: Any,
 ) -> ModelFit:
     """Fit an ARIMA model and return a reusable :class:`ModelFit` object.
@@ -141,8 +141,8 @@ def compare_orders(
     orders: Iterable[Sequence[int]],
     *,
     trend: Optional[str] = None,
-    enforce_stationarity: bool = False,
-    enforce_invertibility: bool = False,
+    enforce_stationarity: bool = True,
+    enforce_invertibility: bool = True,
     **fit_kwargs: Any,
 ) -> pd.DataFrame:
     """Fit candidate ARIMA orders and return a table sorted by AIC then BIC.
