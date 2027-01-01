@@ -82,23 +82,17 @@ Không shuffle dữ liệu chuỗi thời gian vì các quan sát có mối quan
 
 Theo kết quả kiểm định ADF trên tập Train, chuỗi gốc có p-value = `0.998907` và chuỗi sai phân bậc 1 có p-value = `0.427986`, đều lớn hơn 0.05 nên chưa đạt tính dừng. Sau khi sai phân bậc 2, p-value giảm xuống `0.000000`, nhỏ hơn 0.05. Vì vậy, bậc sai phân được lựa chọn là **d = 2**.
 
-Dựa trên phân tích ACF/PACF, ba cấu hình ARIMA ứng viên được thiết lập và fit trên tập Train. Kết quả so sánh như sau:
+Dựa trên phân tích ACF/PACF, năm cấu hình ARIMA ứng viên được thiết lập và fit trên tập Train. Kết quả so sánh như sau:
 
 | Mô hình | AIC | BIC | Hội tụ |
 |---|---:|---:|:---:|
-| ARIMA(2, 2, 1) | 597.0252 | 609.3509 | Có |
-| ARIMA(1, 2, 1) | 601.5632 | 610.8075 | Có |
-| ARIMA(1, 2, 2) | 607.7895 | 620.1151 | Có |
+| ARIMA(0, 2, 2) | 590.32 | 599.56 | Có |
+| ARIMA(2, 2, 1) | 597.03 | 609.35 | Có |
+| ARIMA(1, 2, 1) | 601.56 | 610.81 | Có |
+| ARIMA(1, 2, 2) | 607.79 | 620.12 | Có |
+| ARIMA(0, 2, 1) | 616.35 | 622.51 | Có |
 
-Trong ba cấu hình thử nghiệm, **ARIMA(2, 2, 1)** có AIC và BIC thấp nhất nên được lựa chọn để thực hiện dự báo. Cả ba mô hình đều có trạng thái hội tụ thành công (`Converged = True`).
-
-Ý nghĩa các tham số của mô hình ARIMA(2, 2, 1):
-
-- **p = 2 (AR – Autoregressive):** Mô hình sử dụng hai độ trễ của chuỗi đã sai phân để giải thích giá trị hiện tại.
-- **d = 2 (Integrated):** Chuỗi được sai phân thường hai lần để đạt tính dừng theo kết quả kiểm định ADF.
-- **q = 1 (MA – Moving Average):** Mô hình sử dụng một độ trễ của sai số dự báo trong thành phần trung bình trượt.
-
-Mặc dù mô hình đã hội tụ thành công, hệ số `ma.L1 = -0.9998` nằm rất gần biên -1, có sai số chuẩn lớn (`std err = 4.059`) và p-value = `0.805`. Điều này cho thấy hệ số MA được ước lượng chưa thực sự ổn định và cần xem xét thêm khả năng sai phân quá mức khi sử dụng d = 2. Vì vậy, ARIMA(2, 2, 1) được xem là mô hình có kết quả tốt nhất **trong ba cấu hình đã thử nghiệm**, chưa thể khẳng định là mô hình tối ưu cuối cùng.
+ARIMA(0,2,2) có AIC và BIC thấp nhất trong 5 mô hình nên được chọn. p = 0, d = 2, q = 2. Hệ số `ma.L1 = -1.60` và `ma.L2 = 0.60` đều có ý nghĩa thống kê, nhưng tổng gần -1 cho thấy có thể đã sai phân quá mức. Cả năm mô hình đều hội tụ thành công (`Converged = True`).
 
 ### 5.2. Chẩn đoán phần dư (Residual Diagnostics)
 
@@ -106,52 +100,52 @@ Do mô hình sử dụng sai phân bậc 2, hai quan sát residual đầu tiên 
 
 | Chỉ tiêu | Giá trị | Diễn giải |
 |---|---:|---|
-| Mean | 0.078536 | Trung bình phần dư gần 0 |
-| Độ lệch chuẩn (Std) | 1.492976 | Mức độ dao động của phần dư |
-| Ljung–Box Q (lag 10) | 19.396075 | Thống kê kiểm định tự tương quan |
-| Ljung–Box p-value (lag 10) | 0.0355109 | Nhỏ hơn 0.05, có bằng chứng về tự tương quan |
-| Ljung–Box Q (lag 12) | 147.825127 | Thống kê kiểm định tự tương quan |
-| Ljung–Box p-value (lag 12) | 1.56519e-25 | Rất nhỏ, có bằng chứng rõ rệt về tự tương quan |
-| ARCH-LM p-value (lag 10) | 0.858046 | Lớn hơn 0.05, chưa có bằng chứng về hiệu ứng ARCH |
+| Mean | 0.1047 | Trung bình phần dư gần 0 |
+| Độ lệch chuẩn (Std) | 1.4659 | Mức độ dao động của phần dư |
+| Ljung–Box Q (lag 10) | 24.702 | Thống kê kiểm định tự tương quan |
+| Ljung–Box p-value (lag 10) | 0.0017 | Nhỏ hơn 0.05, có bằng chứng về tự tương quan |
+| Ljung–Box Q (lag 12) | 154.451 | Thống kê kiểm định tự tương quan |
+| Ljung–Box p-value (lag 12) | 4.5e-28 | Rất nhỏ, có bằng chứng rõ rệt về tự tương quan |
+| ARCH-LM p-value (lag 10) | 0.013 | Nhỏ hơn 0.05, có hiệu ứng ARCH, phương sai phần dư chưa ổn định |
 
 Kết quả cho thấy:
 
-- **Mean residuals = 0.078536**, tương đối gần 0 so với độ lệch chuẩn 1.492976. Điều này cho thấy phần dư không có độ lệch trung bình lớn.
-- **Ljung–Box tại lag 10 có p-value = 0.0355109 < 0.05** và tại lag 12 có p-value = 1.56519e-25 < 0.05. Do đó, bác bỏ giả thuyết không có tự tương quan. Phần dư vẫn còn tự tương quan đáng kể, đặc biệt tại lag 12.
-- **ARCH-LM p-value = 0.858046 > 0.05:** Chưa có đủ bằng chứng thống kê để kết luận phần dư còn hiệu ứng ARCH ở 10 độ trễ được kiểm tra.
+- **Mean residuals = 0.1047**, tương đối gần 0 so với độ lệch chuẩn 1.4659. Điều này cho thấy phần dư không có độ lệch trung bình lớn.
+- **Ljung–Box tại lag 10 có p-value = 0.0017 < 0.05** và tại lag 12 có p-value = 4.5e-28 < 0.05. Do đó, bác bỏ giả thuyết không có tự tương quan. Phần dư vẫn còn tự tương quan đáng kể, đặc biệt rất mạnh tại lag 12.
+- **ARCH-LM p-value = 0.013 < 0.05:** Có hiệu ứng ARCH, phương sai phần dư chưa ổn định theo thời gian.
 
-Như vậy, **residuals không phải white noise** (`white_noise_approx = False`). Mặc dù trung bình phần dư gần 0 và kiểm định ARCH-LM chưa phát hiện hiệu ứng ARCH, kiểm định Ljung–Box cho thấy phần dư vẫn còn tự tương quan. Do đó, mô hình chưa giải thích đầy đủ cấu trúc phụ thuộc theo thời gian của chuỗi.
+Như vậy, **residuals không phải white noise** (`white_noise_approx = False`). Phần dư vừa còn tự tương quan mạnh (đặc biệt ở độ trễ mùa vụ 12), vừa có phương sai chưa ổn định. Do đó, mô hình ARIMA thuần chưa giải thích đầy đủ cấu trúc phụ thuộc theo thời gian của chuỗi.
 
 Nếu residuals còn tự tương quan, có thể điều chỉnh mô hình theo các hướng sau:
 
 - Quan sát ACF/PACF của residuals: tăng bậc AR (`p`) nếu PACF còn các spike đáng kể; tăng bậc MA (`q`) nếu ACF còn các spike đáng kể.
-- Nếu tự tương quan xuất hiện lặp lại tại các độ trễ mùa vụ như 12 hoặc 24, cân nhắc chuyển sang **SARIMA** để mô hình hóa thành phần mùa vụ.
-- Kiểm tra lại bậc sai phân `d` nhằm tránh sai phân thiếu hoặc sai phân quá mức. Với chuỗi có xu hướng và mùa vụ, có thể thử kết hợp sai phân thường và sai phân mùa vụ.
-- Tiếp tục theo dõi phương sai phần dư bằng biểu đồ và các kiểm định phù hợp trước khi lựa chọn mô hình cuối cùng.
+- Do tự tương quan rất mạnh xuất hiện tại độ trễ mùa vụ 12, cần chuyển sang **SARIMA** (`s = 12`) để mô hình hóa thành phần mùa vụ.
+- Kiểm tra lại bậc sai phân `d` nhằm tránh sai phân quá mức; với chuỗi có xu hướng và mùa vụ, nên kết hợp sai phân thường và sai phân mùa vụ.
+- Cân nhắc áp dụng **biến đổi log** để ổn định phương sai phần dư trước khi lựa chọn mô hình cuối cùng.
 
 ### 5.3. Dự báo trên tập Test và phân tích xu hướng
 
-Sau khi lựa chọn ARIMA(2, 2, 1), mô hình được sử dụng để dự báo **41 tháng thuộc tập Test**. Giá trị dự báo được gắn với chỉ mục thời gian của tập Test để bảo đảm so sánh chính xác giữa giá trị dự báo và giá trị thực tế. Biểu đồ thể hiện đồng thời ba thành phần: Train, Test (thực tế) và Forecast, kèm khoảng tin cậy 95%.
+Sau khi lựa chọn ARIMA(0, 2, 2), mô hình được sử dụng để dự báo **41 tháng thuộc tập Test**. Giá trị dự báo được gắn với chỉ mục thời gian của tập Test để bảo đảm so sánh chính xác giữa giá trị dự báo và giá trị thực tế. Biểu đồ thể hiện đồng thời ba thành phần: Train, Test (thực tế) và Forecast, kèm khoảng tin cậy 95%.
 
 Kết quả phân tích xu hướng trong giai đoạn Test:
 
 | Chỉ tiêu | Giá trị |
 |---|---:|
 | Độ dốc xu hướng thực tế | +0.2375 đơn vị/tháng |
-| Độ dốc xu hướng dự báo | +0.1031 đơn vị/tháng |
-| Tương quan giữa thực tế và dự báo | 0.6819 |
+| Độ dốc xu hướng dự báo | +0.0980 đơn vị/tháng |
+| Tương quan giữa thực tế và dự báo | 0.6800 |
 
-Độ dốc của cả chuỗi thực tế và chuỗi dự báo đều dương, cho thấy mô hình **có dự báo cùng chiều tăng với dữ liệu thực tế**. Tuy nhiên, độ dốc dự báo chỉ đạt +0.1031 đơn vị/tháng, thấp hơn đáng kể so với độ dốc thực tế +0.2375 đơn vị/tháng. Hệ số tương quan giữa hai chuỗi đạt 0.6819, thể hiện mối quan hệ cùng chiều tương đối rõ.
+Độ dốc của cả chuỗi thực tế và chuỗi dự báo đều dương, cho thấy mô hình **có dự báo cùng chiều tăng với dữ liệu thực tế**. Tuy nhiên, độ dốc dự báo chỉ đạt +0.0980 đơn vị/tháng, thấp hơn đáng kể so với độ dốc thực tế +0.2375 đơn vị/tháng. Hệ số tương quan giữa hai chuỗi đạt 0.6800, thể hiện mối quan hệ cùng chiều tương đối rõ.
 
-Như vậy, mô hình nắm bắt được xu hướng tăng chung nhưng dự báo tăng chậm hơn diễn biến thực tế và chưa bám sát hoàn toàn các biến động của chuỗi. Điều này cho thấy ARIMA thuần vẫn còn hạn chế khi xử lý những biến động mạnh hoặc thành phần mùa vụ trong dữ liệu.
+Như vậy, mô hình nắm bắt được xu hướng tăng chung nhưng dự báo tăng chậm hơn diễn biến thực tế và không bám được dao động mùa vụ của chuỗi. Điều này cho thấy ARIMA thuần vẫn còn hạn chế khi xử lý những biến động mạnh hoặc thành phần mùa vụ trong dữ liệu.
 
-Sai lệch tuyệt đối lớn nhất trong tập Test là **8.7667**, xảy ra tại thời điểm **2006-02-01**, với các giá trị:
+Sai lệch tuyệt đối lớn nhất trong tập Test là **7.6758**, xảy ra tại thời điểm **2006-02-01**, với các giá trị:
 
 - Giá trị thực tế (Actual): `12.5370`.
-- Giá trị dự báo (Forecast): `21.3037`.
-- Sai lệch tuyệt đối (Absolute Error): `8.7667`.
+- Giá trị dự báo (Forecast): `20.2128`.
+- Sai lệch tuyệt đối (Absolute Error): `7.6758`.
 
-Tại thời điểm này, mô hình dự báo cao hơn đáng kể so với giá trị thực tế. Đây là thời điểm có sai số lớn nhất trong 41 quan sát của tập Test, cho thấy mô hình chưa phản ánh tốt những biến động giảm mạnh của chuỗi.
+Tại thời điểm này, mô hình dự báo cao hơn đáng kể so với giá trị thực tế. Đây là thời điểm có sai số lớn nhất trong 41 quan sát của tập Test, cho thấy mô hình chưa phản ánh tốt những biến động giảm mạnh mang tính mùa vụ của chuỗi.
 
 ### 5.4. Đánh giá mô hình bằng MAE, RMSE và MAPE
 
@@ -159,9 +153,9 @@ Kết quả đánh giá trên 41 quan sát của tập Test:
 
 | Chỉ số | Giá trị |
 |---|---:|
-| MAE | 3.6358 |
-| RMSE | 4.3001 |
-| MAPE | 21.51% |
+| MAE | 3.0999 |
+| RMSE | 3.7565 |
+| MAPE | 17.92% |
 
 Ý nghĩa các chỉ số:
 
@@ -171,21 +165,21 @@ Kết quả đánh giá trên 41 quan sát của tập Test:
 
 Trong ba chỉ số trên, **RMSE nhạy với outlier nhất** vì các sai số được bình phương trước khi tính trung bình. Do đó, những thời điểm có sai lệch lớn sẽ tác động mạnh hơn đến RMSE so với MAE. MAPE cũng cần được sử dụng thận trọng khi giá trị thực tế bằng 0 hoặc rất gần 0.
 
-Với kết quả **RMSE = 4.3001**, có thể hiểu rằng sai số theo thước đo bình phương trung bình của mô hình vào khoảng 4.30 đơn vị trên thang đo dữ liệu gốc. RMSE càng nhỏ thì dự báo nhìn chung càng chính xác; ngược lại, RMSE lớn cho thấy sai số dự báo đáng kể, đặc biệt khi xuất hiện những thời điểm có độ lệch lớn.
+Với kết quả **RMSE = 3.7565**, có thể hiểu rằng sai số theo thước đo bình phương trung bình của mô hình vào khoảng 3.76 đơn vị trên thang đo dữ liệu gốc. RMSE càng nhỏ thì dự báo nhìn chung càng chính xác; ngược lại, RMSE lớn cho thấy sai số dự báo đáng kể, đặc biệt khi xuất hiện những thời điểm có độ lệch lớn.
 
-So sánh RMSE = 4.3001 với MAE = 3.6358 cho thấy các sai số lớn có tác động làm tăng RMSE. Tỷ lệ RMSE/MAE = 1.1827 cũng cho thấy thước đo bình phương đang phản ánh tác động của những thời điểm dự báo sai lệch lớn.
+So sánh RMSE = 3.7565 với MAE = 3.0999 cho thấy các sai số lớn có tác động làm tăng RMSE. Tỷ lệ RMSE/MAE = 1.2118 cũng cho thấy thước đo bình phương đang phản ánh tác động của những thời điểm dự báo sai lệch lớn.
 
-MAPE = 21.51% phản ánh mức sai số tuyệt đối theo tỷ lệ phần trăm trung bình của dự báo trên tập Test. Kết quả này cho thấy mô hình vẫn còn hạn chế về độ chính xác và cần được cải thiện để dự báo sát hơn với dữ liệu thực tế.
+MAPE = 17.92% phản ánh mức sai số tuyệt đối theo tỷ lệ phần trăm trung bình của dự báo trên tập Test. Kết quả này cho thấy mô hình vẫn còn hạn chế về độ chính xác và cần được cải thiện để dự báo sát hơn với dữ liệu thực tế.
 
 ### 5.5. Kết luận Bài 5
 
-Qua quá trình thử nghiệm ba cấu hình ARIMA, **ARIMA(2, 2, 1)** được lựa chọn vì có AIC = 597.0252 và BIC = 609.3509 thấp nhất trong nhóm mô hình được so sánh. Cả ba mô hình đều hội tụ thành công, tuy nhiên hệ số MA của mô hình được chọn có sai số chuẩn lớn và nằm gần biên -1 nên cần thận trọng khi đánh giá độ ổn định của ước lượng.
+Qua quá trình thử nghiệm năm cấu hình ARIMA, **ARIMA(0, 2, 2)** được lựa chọn vì có AIC = 590.32 và BIC = 599.56 thấp nhất trên tập Train trong nhóm mô hình được so sánh. Cả năm mô hình đều hội tụ thành công; các hệ số `ma.L1 = -1.60` và `ma.L2 = 0.60` đều có ý nghĩa thống kê, tuy nhiên tổng gần -1 cho thấy có thể đã sai phân quá mức.
 
-Kết quả chẩn đoán phần dư cho thấy mean gần 0, nhưng kiểm định Ljung–Box tại lag 10 và lag 12 đều có p-value nhỏ hơn 0.05. Điều này chứng tỏ phần dư vẫn còn tự tương quan và chưa đạt điều kiện white noise. Trong khi đó, kiểm định ARCH-LM chưa phát hiện hiệu ứng ARCH có ý nghĩa thống kê tại phạm vi độ trễ được kiểm tra.
+Kết quả chẩn đoán phần dư cho thấy mean gần 0 (`0.1047`), nhưng kiểm định Ljung–Box tại lag 10 (`p = 0.0017`) và lag 12 (`p = 4.5e-28`) đều nhỏ hơn 0.05, đồng thời kiểm định ARCH-LM cho `p = 0.013 < 0.05`. Điều này chứng tỏ phần dư vẫn còn tự tương quan mạnh, phương sai chưa ổn định và không phải white noise.
 
-Trên tập Test, mô hình dự báo được xu hướng tăng chung nhưng tốc độ tăng dự báo thấp hơn tốc độ tăng thực tế. Sai lệch tuyệt đối lớn nhất là 8.7667 tại tháng 02/2006. Các chỉ số đánh giá đạt MAE = 3.6358, RMSE = 4.3001 và MAPE = 21.51%, cho thấy mô hình vẫn còn sai số dự báo đáng kể.
+Trên tập Test, mô hình dự báo được xu hướng tăng chung nhưng tốc độ tăng dự báo (`0.0980`/tháng) thấp hơn tốc độ tăng thực tế (`0.2375`/tháng) và không bám được dao động mùa vụ. Sai lệch tuyệt đối lớn nhất là 7.6758 tại tháng 02/2006. Các chỉ số đánh giá đạt MAE = 3.0999, RMSE = 3.7565 và MAPE = 17.92%, cho thấy mô hình vẫn còn sai số dự báo đáng kể.
 
-**Nhìn chung, ARIMA(2, 2, 1) là cấu hình có kết quả tốt nhất trong ba mô hình đã thử nghiệm, nhưng chưa đáp ứng tốt yêu cầu mô hình hóa toàn bộ cấu trúc của chuỗi A10.** Ở bước tiếp theo, cần xem xét lại bậc sai phân, xử lý phần tự tương quan còn lại và thử nghiệm SARIMA để mô hình hóa thành phần mùa vụ.
+**Nhìn chung, ARIMA(0, 2, 2) là cấu hình có kết quả tốt nhất trong năm mô hình đã thử nghiệm, nhưng chưa đáp ứng tốt yêu cầu mô hình hóa toàn bộ cấu trúc của chuỗi A10.** Ở bước tiếp theo, cần chuyển sang SARIMA (`s = 12`) để xử lý thành phần mùa vụ và thử biến đổi log nhằm ổn định phương sai phần dư.
 
 ## 6. Bài nâng cao: SARIMA trên AirPassengers
 - ADF, sai phân thường + mùa vụ (d = 1, D = 1, s = 12), (p, q, P, Q): ...
