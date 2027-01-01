@@ -82,7 +82,7 @@ Không shuffle dữ liệu chuỗi thời gian vì các quan sát có mối quan
 
 Theo kết quả kiểm định ADF trên tập Train, chuỗi gốc có p-value = `0.998907` và chuỗi sai phân bậc 1 có p-value = `0.427986`, đều lớn hơn 0.05 nên chưa đạt tính dừng. Sau khi sai phân bậc 2, p-value giảm xuống `0.000000`, nhỏ hơn 0.05. Vì vậy, bậc sai phân được lựa chọn là **d = 2**.
 
-Dựa trên phân tích ACF/PACF, năm cấu hình ARIMA ứng viên được thiết lập và fit trên tập Train. Kết quả so sánh như sau:
+Notebook 04 đề xuất ARIMA(0, 2, 1) từ ACF/PACF. Mô hình này và các mô hình lân cận, tổng cộng năm cấu hình ARIMA ứng viên được thiết lập và fit trên tập Train. Kết quả so sánh như sau:
 
 | Mô hình | AIC | BIC | Hội tụ |
 |---|---:|---:|:---:|
@@ -123,9 +123,13 @@ Nếu residuals còn tự tương quan, có thể điều chỉnh mô hình theo
 - Kiểm tra lại bậc sai phân `d` nhằm tránh sai phân quá mức; với chuỗi có xu hướng và mùa vụ, nên kết hợp sai phân thường và sai phân mùa vụ.
 - Cân nhắc áp dụng **biến đổi log** để ổn định phương sai phần dư trước khi lựa chọn mô hình cuối cùng.
 
+![Chẩn đoán phần dư](../results/figures/arima_residuals.png)
+
 ### 5.3. Dự báo trên tập Test và phân tích xu hướng
 
-Sau khi lựa chọn ARIMA(0, 2, 2), mô hình được sử dụng để dự báo **41 tháng thuộc tập Test**. Giá trị dự báo được gắn với chỉ mục thời gian của tập Test để bảo đảm so sánh chính xác giữa giá trị dự báo và giá trị thực tế. Biểu đồ thể hiện đồng thời ba thành phần: Train, Test (thực tế) và Forecast, kèm khoảng tin cậy 95%.
+Sau khi lựa chọn ARIMA(0, 2, 2), mô hình được sử dụng để dự báo **41 tháng thuộc tập Test**. Giá trị dự báo được gắn với chỉ mục thời gian của tập Test để bảo đảm so sánh chính xác giữa giá trị dự báo và giá trị thực tế. Biểu đồ thể hiện đồng thời ba thành phần: Train, Test (thực tế) và Forecast.
+
+![Dự báo trên tập Test](../results/figures/arima_forecast.png)
 
 Kết quả phân tích xu hướng trong giai đoạn Test:
 

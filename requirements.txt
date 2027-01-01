@@ -6,3 +6,4 @@ seaborn
 statsmodels
 pytest
 jupyter
+scikit-learn
