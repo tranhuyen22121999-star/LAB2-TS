@@ -9,3 +9,28 @@ Chuẩn hóa theo yêu cầu đề bài (Bài tập thực hành 2 - Kiểm đ�
 3. Test set mô phỏng "tương lai chưa biết" để đánh giá khả năng dự báo thật của mô hình,
    không được dùng để chọn tham số hay fit.
 """
+
+from __future__ import annotations
+
+from typing import Tuple
+
+import pandas as pd
+
+from configs.settings import TRAIN_RATIO
+
+
+def train_test_split_ts(series: pd.Series, train_ratio: float = TRAIN_RATIO) -> Tuple[pd.Series, pd.Series]:
+    """Chia chuỗi thành (train, test) theo thứ tự thời gian, không shuffle.
+
+    Số quan sát của train là round(n * train_ratio); phần còn lại là test. Trả về hai bản sao,
+    giữ nguyên index (và tần suất) để forecast nối tiếp đúng vào test.
+    """
+    if not isinstance(series, pd.Series):
+        raise TypeError("series phải là pandas.Series")
+    if not 0 < train_ratio < 1:
+        raise ValueError("train_ratio phải nằm trong khoảng (0, 1)")
+
+    n_train = int(round(len(series) * train_ratio))
+    if n_train < 1 or n_train >= len(series):
+        raise ValueError(f"chuỗi {len(series)} điểm quá ngắn để chia theo tỷ lệ {train_ratio}")
+    return series.iloc[:n_train].copy(), series.iloc[n_train:].copy()
