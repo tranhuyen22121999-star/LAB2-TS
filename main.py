@@ -36,34 +36,34 @@ matplotlib.use("Agg")  # chỉ lưu hình ra file, không mở cửa sổ
 
 import matplotlib.pyplot as plt
 import numpy as np
-from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
-from statsmodels.stats.diagnostic import acorr_ljungbox
+import pandas as pd
+from statsmodels.tools.sm_exceptions import EstimationWarning
 
-from configs.settings import ALPHA, DATA_PROCESSED, FIG_DIR, MAX_D, S, TABLE_DIR, TRAIN_RATIO
+from configs.settings import ALPHA, DATA_PROCESSED, FIG_DIR, MAX_D, N_LAGS, S, TABLE_DIR
+from src.analysis.acf_pacf import compute_acf_pacf, conf_bound, plot_acf_pacf, suggest_pq
 from src.analysis.eda import eda_summary
 from src.analysis.stationarity import adf_table, find_d
 from src.data.loader import load_airpassengers, load_retail
+from src.evaluation.metrics import compare_models, largest_error
+from src.models import arima as arima_model
 from src.models.base import forecast
+from src.models.diagnostics import interpret_residuals, plot_residuals, residual_summary
 from src.models.sarima import NO_SEASON, compare_on_test, compare_sarima_orders, fit_sarima
 from src.preprocessing.differencing import difference, difference_both
+from src.preprocessing.split import train_test_split_ts
+from src.visualization.plots import (
+    plot_differenced,
+    plot_series,
+    plot_train_test_forecast,
+    save_fig,
+)
 
 ADF_COLUMNS = ["series", "adf_statistic", "p_value", "conclusion"]
 
 
-# TODO: thay save_fig và plot_lines bằng hàm trong src/visualization/plots.py khi T4.1 xong
-def save_fig(fig, name):
-    fig.tight_layout()
-    fig.savefig(FIG_DIR / name, dpi=150)
-    plt.close(fig)
-
-
-def plot_lines(panels, name):
-    """Vẽ mỗi chuỗi trong {tiêu đề: chuỗi} trên một khung, xếp dọc."""
-    fig, axes = plt.subplots(len(panels), 1, figsize=(12, 3.5 * len(panels)), squeeze=False)
-    for ax, (title, series) in zip(axes[:, 0], panels.items()):
-        ax.plot(series)
-        ax.set_title(title)
+def save_and_close(fig, name):
     save_fig(fig, name)
+    plt.close(fig)
 
 
 def stage_1_eda():
@@ -81,34 +81,85 @@ def stage_1_eda():
     )
 
     profile.to_csv(TABLE_DIR / "retail_seasonal_profile.csv")
-    plot_lines({"Doanh số bán lẻ theo tháng": retail}, "retail_series.png")
+    fig = plot_series(retail, "Doanh số bán lẻ theo tháng", rolling_window=S)
+    save_and_close(fig, "retail_series")
     return retail
 
 
 def stage_2_stationarity(retail):
-    print("\n=== GIAI ĐOẠN 2: ADF & SAI PHÂN (Bài 2, 3) ===")
+    print("\n=== GIAI ĐOẠN 2: ADF, SAI PHÂN & ACF/PACF (Bài 2, 3, 4) ===")
     d = find_d(retail, ALPHA, MAX_D)
-    panels = {"Chuỗi gốc": retail}
-    for order in range(1, d + 1):
-        panels[f"Sai phân bậc {order}"] = difference(retail, order)
-
-    table = adf_table(panels, ALPHA)
+    differenced = {f"Sai phân bậc {i}": difference(retail, i) for i in range(1, d + 1)}
+    table = adf_table({"Chuỗi gốc": retail, **differenced}, ALPHA)
     print(table[ADF_COLUMNS].round(4).to_string(index=False))
     print(f"d theo ADF: {d}")
 
     table.to_csv(TABLE_DIR / "adf_results.csv", index=False)
     difference(retail, d).to_csv(DATA_PROCESSED / "retail_stationary.csv")
-    plot_lines(panels, "differencing_comparison.png")
+    save_and_close(plot_differenced(retail, differenced), "differencing_comparison")
+
+    # ACF/PACF chỉ tính trên train để tập test không ảnh hưởng đến việc chọn bậc
+    train, test = train_test_split_ts(retail)
+    stationary = difference(train, d)
+    acf_table = compute_acf_pacf(stationary, N_LAGS)
+    bound = conf_bound(acf_table.attrs["n"], ALPHA)
+    suggestion = suggest_pq(acf_table["acf"], acf_table["pacf"], bound)
+    p, q = suggestion["p"], suggestion["q"]
+    print(f"\nACF/PACF trên train, ngưỡng 95%: ±{bound:.3f}")
+    print(f"{suggestion['note']} Gợi ý: ARIMA({p}, {d}, {q})")
+
+    acf_table.round(4).to_csv(TABLE_DIR / "acf_pacf_values.csv")
+    fig = plot_acf_pacf(stationary, title=f"ACF và PACF của train sau sai phân bậc {d}")
+    save_and_close(fig, "acf_pacf_stationary")
+    return train, test, (p, d, q)
+
+
+def stage_3_arima(train, test, suggested_order):
+    print("\n=== GIAI ĐOẠN 3: ARIMA (Bài 5) ===")
+    print(f"Train: {len(train)} tháng, Test: {len(test)} tháng")
+
+    # Bậc gợi ý từ ACF/PACF và các bậc lân cận
+    d = suggested_order[1]
+    neighbours = [(0, d, 1), (0, d, 2), (1, d, 1), (2, d, 1), (1, d, 2)]
+    orders = arima_model.compare_orders(train, dict.fromkeys([suggested_order, *neighbours]))
+    orders.to_csv(TABLE_DIR / "arima_aic_bic.csv", index=False)
+    print(orders[["model", "AIC", "BIC", "converged"]].round(2).to_string(index=False))
+
+    best_order = orders.loc[orders["converged"], "order"].iloc[0]
+    fitted = arima_model.fit_arima(train, best_order)
+    print(f"Chọn theo AIC: {fitted.name}")
+
+    summaries = [residual_summary(fitted, lags=lag) for lag in (10, S)]
+    diagnostics = pd.DataFrame(
+        [
+            {"lag": r["lb_lags"], **r, "white_noise_approx": r["is_white_noise"]}
+            for r in summaries
+        ]
+    )
+    diagnostics.to_csv(TABLE_DIR / "arima_residual_summary.csv", index=False)
+    print(f"\nChẩn đoán phần dư (lag {S}):\n{interpret_residuals(summaries[-1])}")
+    save_and_close(plot_residuals(fitted), "arima_residuals")
+
+    predicted = arima_model.forecast(fitted, len(test), test.index)
+    metrics = compare_models(test, {fitted.name: predicted})
+    metrics.to_csv(TABLE_DIR / "arima_metrics.csv")
+    print("\nĐánh giá trên tập test:")
+    print(metrics.round(2).to_string())
+    worst = largest_error(test, predicted)
+    print(
+        f"Sai lệch lớn nhất: {worst['date']:%m/%Y}, "
+        f"thực tế {worst['actual']:.2f}, dự báo {worst['predicted']:.2f}"
+    )
+    save_and_close(
+        plot_train_test_forecast(train, test, {fitted.name: predicted}), "arima_forecast"
+    )
 
 
 def stage_4_sarima():
     print("\n=== GIAI ĐOẠN 4: SARIMA TRÊN AIRPASSENGERS (nâng cao) ===")
     air = load_airpassengers()
     log_air = np.log(air)
-    plot_lines(
-        {"AirPassengers: chuỗi gốc": air, "AirPassengers: sau khi lấy log": log_air},
-        "air_series.png",
-    )
+    save_and_close(plot_differenced(air, {"Sau khi lấy log": log_air}), "air_series")
 
     adf = adf_table(
         {
@@ -123,15 +174,12 @@ def stage_4_sarima():
     adf.to_csv(TABLE_DIR / "air_adf_results.csv", index=False)
 
     # Từ đây chỉ dùng train để chọn bậc và fit
-    n_train = int(len(air) * TRAIN_RATIO)
-    train, test = air.iloc[:n_train], air.iloc[n_train:]
+    train, test = train_test_split_ts(air)
     print(f"\nTrain: {len(train)} tháng, Test: {len(test)} tháng")
 
     stationary = difference_both(np.log(train), 1, 1, S)
-    fig, axes = plt.subplots(2, 1, figsize=(12, 7))
-    plot_acf(stationary, lags=3 * S, ax=axes[0], title="ACF (log, d=1, D=1)")
-    plot_pacf(stationary, lags=3 * S, ax=axes[1], title="PACF (log, d=1, D=1)")
-    save_fig(fig, "air_acf_pacf.png")
+    fig = plot_acf_pacf(stationary, nlags=3 * S, title="ACF và PACF của log(train), d=1, D=1")
+    save_and_close(fig, "air_acf_pacf")
 
     candidates = [
         ((p, 1, q), (P, 1, Q, S))
@@ -150,45 +198,37 @@ def stage_4_sarima():
     )
     arima = fit_sarima(train, arima_orders.iloc[0]["order"], NO_SEASON, log=True)
 
-    # Bỏ d + D*s phần dư đầu bị méo do sai phân
-    residuals = sarima.result.resid.iloc[1 + S :]
-    n_params = sum(sarima.order[::2]) + sum(sarima.seasonal_order[:3:2])
-    ljung_box = acorr_ljungbox(residuals, lags=[S, 2 * S], model_df=n_params)
-    print(f"\nPhần dư {sarima.name}: mean = {residuals.mean():.4f}")
-    print(ljung_box.round(4).to_string())
-
-    fig, axes = plt.subplots(2, 1, figsize=(12, 6))
-    axes[0].plot(residuals)
-    axes[0].axhline(0, color="red", linestyle="--")
-    axes[0].set_title("Phần dư SARIMA (thang log)")
-    plot_acf(residuals, lags=2 * S, ax=axes[1], title="ACF phần dư")
-    save_fig(fig, "sarima_residuals.png")
+    residuals = residual_summary(sarima, lags=2 * S)
+    print(
+        f"\nPhần dư {sarima.name}: mean = {residuals['mean']:.4f}, "
+        f"Ljung-Box p = {residuals['lb_pvalue']:.4f} (lag {2 * S}), "
+        f"white noise: {residuals['is_white_noise']}"
+    )
+    save_and_close(plot_residuals(sarima, title="Phần dư SARIMA (thang log)"), "sarima_residuals")
 
     comparison = compare_on_test([arima, sarima], test)
     comparison.to_csv(TABLE_DIR / "sarima_vs_arima.csv")
     print("\nSo sánh trên cùng tập test:")
     print(comparison[["MAE", "RMSE", "MAPE (%)"]].round(2).to_string())
 
-    fig, ax = plt.subplots(figsize=(12, 5))
-    ax.plot(train, color="gray", label="Train")
-    ax.plot(test, color="black", linewidth=2, label="Test (thực tế)")
-    for model, color in [(arima, "tab:orange"), (sarima, "tab:blue")]:
-        ax.plot(forecast(model, len(test), test.index), "--", color=color, label=model.name)
-    ax.set_title("AirPassengers: dự báo ARIMA và SARIMA")
-    ax.set_ylabel("Hành khách (nghìn)")
-    ax.legend()
-    save_fig(fig, "sarima_vs_arima.png")
+    forecasts = {m.name: forecast(m, len(test), test.index) for m in (arima, sarima)}
+    fig = plot_train_test_forecast(
+        train, test, forecasts, "AirPassengers: dự báo ARIMA và SARIMA", "Hành khách (nghìn)"
+    )
+    save_and_close(fig, "sarima_vs_arima")
 
 
 def main():
     # Terminal Windows có thể không mặc định dùng UTF-8
     sys.stdout.reconfigure(encoding="utf-8")
-    warnings.filterwarnings("ignore", category=FutureWarning, module="src")
+    warnings.filterwarnings("ignore", category=FutureWarning)
+    warnings.filterwarnings("ignore", category=EstimationWarning)
     for folder in (FIG_DIR, TABLE_DIR, DATA_PROCESSED):
         folder.mkdir(parents=True, exist_ok=True)
 
     retail = stage_1_eda()
-    stage_2_stationarity(retail)
+    train, test, suggested_order = stage_2_stationarity(retail)
+    stage_3_arima(train, test, suggested_order)
     stage_4_sarima()
     print(f"\nĐã lưu hình vào {FIG_DIR}\nĐã lưu bảng vào {TABLE_DIR}")
 
